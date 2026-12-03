@@ -215,20 +215,19 @@ export default function Admin() {
         esBloqueo
       }
 
-      const resultados = await Promise.all(
-        cabanaIds.map(async (id) => {
-          const res = await fetch(`${BASE_URL}/admin/reservas/manual`, {
-            method: 'POST',
-            headers: getHeaders(),
-            credentials: 'include',
-            body: JSON.stringify({
-              ...payloadBase,
-              cabanaId: parseInt(id)
-            })
-          }).then(r => r.json())
-          return { id, res }
-        })
-      )
+      const resultados = []
+      for (const id of cabanaIds) {
+        const res = await fetch(`${BASE_URL}/admin/reservas/manual`, {
+          method: 'POST',
+          headers: getHeaders(),
+          credentials: 'include',
+          body: JSON.stringify({
+            ...payloadBase,
+            cabanaId: parseInt(id)
+          })
+        }).then(r => r.json())
+        resultados.push({ id, res })
+      }
 
       const exitosas = resultados.filter(r => r.res && r.res.ok)
       const fallidas = resultados.filter(r => !r.res || !r.res.ok)
