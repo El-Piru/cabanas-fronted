@@ -431,6 +431,46 @@
   background: #fff;
   box-sizing: border-box;
 }
+.cabanasChecklistHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.cabanasSelectAllBtn {
+  background: transparent;
+  border: 1px solid #2C4A2E;
+  color: #2C4A2E;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.cabanasSelectAllBtn:hover {
+  background: #2C4A2E;
+  color: #fff;
+}
+.cabanasChecklist {
+  max-height: 150px;
+  overflow-y: auto;
+  border: 1.5px solid #E8E4DC;
+  border-radius: 8px;
+  background: #fff;
+  padding: 8px 10px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 6px 10px;
+}
+.cabanaCheckItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: #1A2E1B;
+  cursor: pointer;
+  user-select: none;
+}
 .dateGrid {
   display: grid;
   grid-template-columns: 1fr 1fr;

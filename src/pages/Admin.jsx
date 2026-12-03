@@ -25,8 +25,9 @@ export default function Admin() {
   
   // Estados para el Modal de Reserva Manual
   const [showModal, setShowModal] = useState(false)
+  const [guardandoModal, setGuardandoModal] = useState(false)
   const [modalData, setModalData] = useState({
-    cabanaId: '',
+    cabanaIds: [],
     llegada: '',
     salida: '',
     nombreCliente: '',
@@ -194,35 +195,52 @@ export default function Admin() {
 
   const handleCrearReservaManual = async (e) => {
     e.preventDefault()
+    if (guardandoModal) return
     setModalMsg('')
-    const { cabanaId, llegada, salida, nombreCliente, emailCliente, telefonoCliente, esBloqueo } = modalData
+    const { cabanaIds, llegada, salida, nombreCliente, emailCliente, telefonoCliente, esBloqueo } = modalData
     
-    if (!cabanaId || !llegada || !salida) {
-      setModalMsg('Por favor llena los campos requeridos.')
+    if (!cabanaIds.length || !llegada || !salida) {
+      setModalMsg('Por favor selecciona al menos una cabaña y completa las fechas.')
       return
     }
 
+    setGuardandoModal(true)
     try {
-      const res = await fetch(`${BASE_URL}/admin/reservas/manual`, {
-        method: 'POST',
-        headers: getHeaders(),
-        credentials: 'include',
-        body: JSON.stringify({
-          cabanaId: parseInt(cabanaId),
-          llegada,
-          salida,
-          nombreCliente: esBloqueo ? 'Mantenimiento' : nombreCliente,
-          emailCliente: esBloqueo ? 'mantenimiento@cabanaslahiguera.cl' : emailCliente,
-          telefonoCliente: esBloqueo ? '' : telefonoCliente,
-          esBloqueo
-        })
-      }).then(r => r.json())
+      const payloadBase = {
+        llegada,
+        salida,
+        nombreCliente: esBloqueo ? 'Mantenimiento' : nombreCliente,
+        emailCliente: esBloqueo ? 'mantenimiento@cabanaslahiguera.cl' : emailCliente,
+        telefonoCliente: esBloqueo ? '' : telefonoCliente,
+        esBloqueo
+      }
 
-      if (res.ok) {
+      const resultados = await Promise.all(
+        cabanaIds.map(async (id) => {
+          const res = await fetch(`${BASE_URL}/admin/reservas/manual`, {
+            method: 'POST',
+            headers: getHeaders(),
+            credentials: 'include',
+            body: JSON.stringify({
+              ...payloadBase,
+              cabanaId: parseInt(id)
+            })
+          }).then(r => r.json())
+          return { id, res }
+        })
+      )
+
+      const exitosas = resultados.filter(r => r.res && r.res.ok)
+      const fallidas = resultados.filter(r => !r.res || !r.res.ok)
+
+      if (exitosas.length > 0) {
         cargarDatos()
+      }
+
+      if (fallidas.length === 0) {
         setShowModal(false)
         setModalData({
-          cabanaId: '',
+          cabanaIds: [],
           llegada: '',
           salida: '',
           nombreCliente: '',
@@ -231,11 +249,23 @@ export default function Admin() {
           esBloqueo: false
         })
       } else {
-        setModalMsg(res.mensaje || 'Error al guardar la reserva')
+        const detalleFallidas = fallidas.map(({ id, res }) => {
+          const cab = cabanas.find(c => String(c.id) === String(id))
+          const nombre = cab ? cab.nombre : `Cabaña #${id}`
+          return `${nombre}: ${res?.mensaje || 'Error al guardar'}`
+        }).join(' | ')
+        setModalData(prev => ({ ...prev, cabanaIds: fallidas.map(f => f.id) }))
+        setModalMsg(
+          exitosas.length > 0
+            ? `Se guardaron ${exitosas.length} cabaña(s), pero fallaron ${fallidas.length}: ${detalleFallidas}`
+            : detalleFallidas
+        )
       }
     } catch (err) {
       console.error(err)
       setModalMsg('Error de red al conectar con el servidor.')
+    } finally {
+      setGuardandoModal(false)
     }
   }
 
@@ -337,7 +367,7 @@ const parseLocalDate = (dateVal) => {
     }
 
     setModalData({
-      cabanaId: String(cabanaId),
+      cabanaIds: cabanaId ? [String(cabanaId)] : [],
       llegada: llegadaStr,
       salida: salidaStr,
       nombreCliente: '',
@@ -870,20 +900,50 @@ const parseLocalDate = (dateVal) => {
                 </label>
               </div>
 
-              {/* Selección Cabaña */}
+              {/* Selección Cabañas (Múltiple) */}
               <div className={styles.formGroup}>
-                <label className={styles.formLabel}>Cabaña *</label>
-                <select 
-                  value={modalData.cabanaId} 
-                  required
-                  onChange={e => setModalData({ ...modalData, cabanaId: e.target.value })} 
-                  className={styles.selectField}
-                >
-                  <option value="">Selecciona una cabaña...</option>
-                  {cabanas.map(c => (
-                    <option key={c.id} value={c.id}>{c.nombre} (Cap: {c.capacidad})</option>
-                  ))}
-                </select>
+                <div className={styles.cabanasChecklistHeader}>
+                  <label className={styles.formLabel}>
+                    Cabañas * ({modalData.cabanaIds.length} seleccionada{modalData.cabanaIds.length === 1 ? '' : 's'})
+                  </label>
+                  <button
+                    type="button"
+                    className={styles.cabanasSelectAllBtn}
+                    onClick={() => {
+                      const allIds = cabanas.map(c => String(c.id))
+                      const todasSeleccionadas = allIds.length > 0 && allIds.every(id => modalData.cabanaIds.includes(id))
+                      setModalData({
+                        ...modalData,
+                        cabanaIds: todasSeleccionadas ? [] : allIds
+                      })
+                    }}
+                  >
+                    {cabanas.length > 0 && cabanas.every(c => modalData.cabanaIds.includes(String(c.id)))
+                      ? 'Quitar todas'
+                      : 'Seleccionar todas'}
+                  </button>
+                </div>
+                <div className={styles.cabanasChecklist}>
+                  {cabanas.map(c => {
+                    const idStr = String(c.id)
+                    const checked = modalData.cabanaIds.includes(idStr)
+                    return (
+                      <label key={c.id} className={styles.cabanaCheckItem}>
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => {
+                            const next = checked
+                              ? modalData.cabanaIds.filter(id => id !== idStr)
+                              : [...modalData.cabanaIds, idStr]
+                            setModalData({ ...modalData, cabanaIds: next })
+                          }}
+                        />
+                        <span>{c.nombre} (Cap: {c.capacidad})</span>
+                      </label>
+                    )
+                  })}
+                </div>
               </div>
 
               {/* Fechas Entrada / Salida */}
@@ -961,9 +1021,12 @@ const parseLocalDate = (dateVal) => {
                 </button>
                 <button 
                   type="submit"
+                  disabled={guardandoModal}
                   className={styles.modalSubmitBtn}
                 >
-                  {modalData.esBloqueo ? '🔧 Bloquear Fechas' : '💾 Crear Reserva'}
+                  {guardandoModal
+                    ? 'Guardando...'
+                    : modalData.esBloqueo ? '🔧 Bloquear Fechas' : '💾 Crear Reserva'}
                 </button>
               </div>
             </form>
