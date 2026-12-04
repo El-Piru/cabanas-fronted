@@ -33,7 +33,7 @@ export default function Admin() {
     nombreCliente: '',
     emailCliente: '',
     telefonoCliente: '',
-    esBloqueo: false
+    modo: 'reserva' // 'reserva' | 'bloqueo' | 'liberar'
   })
   const { token, esAdmin, cargandoAuth, logout } = useAuth()
 
@@ -197,15 +197,124 @@ export default function Admin() {
     e.preventDefault()
     if (guardandoModal) return
     setModalMsg('')
-    const { cabanaIds, llegada, salida, nombreCliente, emailCliente, telefonoCliente, esBloqueo } = modalData
+    const { cabanaIds, llegada, salida, nombreCliente, emailCliente, telefonoCliente, modo } = modalData
     
     if (!cabanaIds.length || !llegada || !salida) {
       setModalMsg('Por favor selecciona al menos una cabaña y completa las fechas.')
       return
     }
+    if (llegada >= salida) {
+      setModalMsg('La fecha de salida/hasta debe ser posterior a la de llegada/desde.')
+      return
+    }
 
     setGuardandoModal(true)
     try {
+      if (modo === 'liberar') {
+        const idsSet = new Set(cabanaIds.map(String))
+        const bloqueosAfectados = reservas.filter(r => {
+          if (!r || r.estado !== 'mantenimiento') return false
+          const cId = String(r.cabanaId || r.cabana?.id || '')
+          if (!idsSet.has(cId)) return false
+          const rLleg = String(r.llegada).split('T')[0]
+          const rSal = String(r.salida).split('T')[0]
+          return rLleg < salida && rSal > llegada
+        })
+
+        if (bloqueosAfectados.length === 0) {
+          setModalMsg('No se encontraron bloqueos de mantenimiento en esas cabañas para el rango seleccionado.')
+          setGuardandoModal(false)
+          return
+        }
+
+        const fallos = []
+        let exitosos = 0
+
+        for (const r of bloqueosAfectados) {
+          const rLleg = String(r.llegada).split('T')[0]
+          const rSal = String(r.salida).split('T')[0]
+          const cId = String(r.cabanaId || r.cabana?.id || '')
+          const nombreCab = r.cabana?.nombre || `Cabaña #${cId}`
+
+          if (llegada <= rLleg && salida >= rSal) {
+            const res = await fetch(`${BASE_URL}/admin/reservas/${r.id}/cancelar`, {
+              method: 'PUT',
+              headers: getHeaders(),
+              credentials: 'include'
+            }).then(x => x.json())
+            if (res && res.ok) exitosos++
+            else fallos.push(`${nombreCab}: ${res?.mensaje || 'No se pudo cancelar'}`)
+          } else if (rLleg < llegada && salida >= rSal) {
+            const res = await fetch(`${BASE_URL}/admin/reservas/${r.id}/cambiar-fechas`, {
+              method: 'PUT',
+              headers: getHeaders(),
+              credentials: 'include',
+              body: JSON.stringify({ llegada: rLleg, salida: llegada, cabanaId: cId })
+            }).then(x => x.json())
+            if (res && res.ok) exitosos++
+            else fallos.push(`${nombreCab}: ${res?.mensaje || 'No se pudo recortar'}`)
+          } else if (llegada <= rLleg && salida < rSal) {
+            const res = await fetch(`${BASE_URL}/admin/reservas/${r.id}/cambiar-fechas`, {
+              method: 'PUT',
+              headers: getHeaders(),
+              credentials: 'include',
+              body: JSON.stringify({ llegada: salida, salida: rSal, cabanaId: cId })
+            }).then(x => x.json())
+            if (res && res.ok) exitosos++
+            else fallos.push(`${nombreCab}: ${res?.mensaje || 'No se pudo recortar'}`)
+          } else {
+            const resRecorte = await fetch(`${BASE_URL}/admin/reservas/${r.id}/cambiar-fechas`, {
+              method: 'PUT',
+              headers: getHeaders(),
+              credentials: 'include',
+              body: JSON.stringify({ llegada: rLleg, salida: llegada, cabanaId: cId })
+            }).then(x => x.json())
+
+            if (!resRecorte || !resRecorte.ok) {
+              fallos.push(`${nombreCab}: ${resRecorte?.mensaje || 'No se pudo dividir bloqueo'}`)
+              continue
+            }
+
+            const resCola = await fetch(`${BASE_URL}/admin/reservas/manual`, {
+              method: 'POST',
+              headers: getHeaders(),
+              credentials: 'include',
+              body: JSON.stringify({
+                cabanaId: parseInt(cId),
+                llegada: salida,
+                salida: rSal,
+                nombreCliente: 'Mantenimiento',
+                emailCliente: 'mantenimiento@cabanaslahiguera.cl',
+                telefonoCliente: '',
+                esBloqueo: true
+              })
+            }).then(x => x.json())
+
+            if (resCola && resCola.ok) exitosos++
+            else fallos.push(`${nombreCab} (tramo posterior): ${resCola?.mensaje || 'Error al recrear tramo final'}`)
+          }
+        }
+
+        if (exitosos > 0) cargarDatos()
+
+        if (fallos.length === 0) {
+          setShowModal(false)
+          setModalData({
+            cabanaIds: [],
+            llegada: '',
+            salida: '',
+            nombreCliente: '',
+            emailCliente: '',
+            telefonoCliente: '',
+            modo: 'reserva'
+          })
+        } else {
+          setModalMsg(`Se procesaron ${exitosos} bloqueo(s), con errores en: ${fallos.join(' | ')}`)
+        }
+        return
+      }
+
+      const esBloqueo = modo === 'bloqueo'
       const payloadBase = {
         llegada,
         salida,
@@ -245,7 +354,7 @@ export default function Admin() {
           nombreCliente: '',
           emailCliente: '',
           telefonoCliente: '',
-          esBloqueo: false
+          modo: 'reserva'
         })
       } else {
         const detalleFallidas = fallidas.map(({ id, res }) => {
@@ -372,7 +481,7 @@ const parseLocalDate = (dateVal) => {
       nombreCliente: '',
       emailCliente: '',
       telefonoCliente: '',
-      esBloqueo: false
+      modo: 'reserva'
     })
     setShowModal(true)
   }
@@ -879,7 +988,11 @@ const parseLocalDate = (dateVal) => {
           <div className={styles.modal}>
             <div className={styles.modalHeader}>
               <h3 className={styles.modalTitle}>
-                {modalData.esBloqueo ? '🔧 Bloquear por Mantenimiento' : '📅 Crear Reserva Manual'}
+                {modalData.modo === 'bloqueo'
+                  ? '🔧 Bloquear por Mantenimiento'
+                  : modalData.modo === 'liberar'
+                    ? '🔓 Liberar Fechas (Mantenimiento)'
+                    : '📅 Crear Reserva Manual'}
               </h3>
               <button 
                 onClick={() => setShowModal(false)}
@@ -892,25 +1005,34 @@ const parseLocalDate = (dateVal) => {
             {modalMsg && <div className={styles.errorMsg}>{modalMsg}</div>}
             
             <form onSubmit={handleCrearReservaManual}>
-              {/* Tipo de Bloqueo */}
-              <div className={styles.radioGroup}>
+              {/* Tipo de Acción */}
+              <div className={styles.radioGroup} style={{ flexWrap: 'wrap', gap: '12px' }}>
                 <label className={styles.radioLabel}>
                   <input 
                     type="radio" 
-                    name="esBloqueo" 
-                    checked={!modalData.esBloqueo} 
-                    onChange={() => setModalData({ ...modalData, esBloqueo: false })} 
+                    name="modoModal" 
+                    checked={modalData.modo === 'reserva'} 
+                    onChange={() => setModalData({ ...modalData, modo: 'reserva' })} 
                   />
                   Reserva de Cliente
                 </label>
                 <label className={styles.radioLabel}>
                   <input 
                     type="radio" 
-                    name="esBloqueo" 
-                    checked={modalData.esBloqueo} 
-                    onChange={() => setModalData({ ...modalData, esBloqueo: true })} 
+                    name="modoModal" 
+                    checked={modalData.modo === 'bloqueo'} 
+                    onChange={() => setModalData({ ...modalData, modo: 'bloqueo' })} 
                   />
                   Bloqueo Mantenimiento
+                </label>
+                <label className={styles.radioLabel}>
+                  <input 
+                    type="radio" 
+                    name="modoModal" 
+                    checked={modalData.modo === 'liberar'} 
+                    onChange={() => setModalData({ ...modalData, modo: 'liberar' })} 
+                  />
+                  Liberar Fechas
                 </label>
               </div>
 
@@ -963,7 +1085,9 @@ const parseLocalDate = (dateVal) => {
               {/* Fechas Entrada / Salida */}
               <div className={styles.dateGrid}>
                 <div>
-                  <label className={styles.formLabel}>Llegada *</label>
+                  <label className={styles.formLabel}>
+                    {modalData.modo === 'liberar' ? 'Liberar desde *' : 'Llegada *'}
+                  </label>
                   <input 
                     type="date" 
                     required
@@ -973,7 +1097,9 @@ const parseLocalDate = (dateVal) => {
                   />
                 </div>
                 <div>
-                  <label className={styles.formLabel}>Salida *</label>
+                  <label className={styles.formLabel}>
+                    {modalData.modo === 'liberar' ? 'Liberar hasta (no inclusive) *' : 'Salida *'}
+                  </label>
                   <input 
                     type="date" 
                     required
@@ -983,15 +1109,20 @@ const parseLocalDate = (dateVal) => {
                   />
                 </div>
               </div>
+              {modalData.modo === 'liberar' && (
+                <p className={styles.subText} style={{ marginTop: '-6px', marginBottom: '12px' }}>
+                  Recorta o elimina solo bloqueos de mantenimiento en ese rango (conservando los días anteriores/posteriores). Ej.: del <strong>01-01-2027</strong> al <strong>01-02-2027</strong> libera todo enero y mantiene diciembre bloqueado.
+                </p>
+              )}
 
-              {/* Campos Cliente (Ocultos si es bloqueo por mantenimiento) */}
-              {!modalData.esBloqueo && (
+              {/* Campos Cliente (Solo en Reserva de Cliente) */}
+              {modalData.modo === 'reserva' && (
                 <div className={styles.clientSection}>
                   <div className={styles.formGroup}>
                     <label className={styles.formLabel}>Nombre Cliente *</label>
                     <input 
                       type="text" 
-                      required={!modalData.esBloqueo}
+                      required={modalData.modo === 'reserva'}
                       placeholder="Nombre completo" 
                       value={modalData.nombreCliente} 
                       onChange={e => setModalData({ ...modalData, nombreCliente: e.target.value })} 
@@ -1003,7 +1134,7 @@ const parseLocalDate = (dateVal) => {
                       <label className={styles.formLabel}>Correo Cliente *</label>
                       <input 
                         type="email" 
-                        required={!modalData.esBloqueo}
+                        required={modalData.modo === 'reserva'}
                         placeholder="email@correo.com" 
                         value={modalData.emailCliente} 
                         onChange={e => setModalData({ ...modalData, emailCliente: e.target.value })} 
@@ -1039,8 +1170,12 @@ const parseLocalDate = (dateVal) => {
                   className={styles.modalSubmitBtn}
                 >
                   {guardandoModal
-                    ? 'Guardando...'
-                    : modalData.esBloqueo ? '🔧 Bloquear Fechas' : '💾 Crear Reserva'}
+                    ? 'Procesando...'
+                    : modalData.modo === 'bloqueo'
+                      ? '🔧 Bloquear Fechas'
+                      : modalData.modo === 'liberar'
+                        ? '🔓 Liberar Fechas'
+                        : '💾 Crear Reserva'}
                 </button>
               </div>
             </form>
