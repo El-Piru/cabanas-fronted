@@ -15,12 +15,19 @@ export default function Registro() {
     setCargando(true)
     setError('')
     
-    // Formatear número de teléfono con +56 si no lo tiene
+    // Formatear número de teléfono con prefijo fijo +56 9
     let telefonoFormateado = form.telefono.trim()
     if (telefonoFormateado) {
-      // Remover cualquier variación de +56, 56 o espacios al inicio
-      telefonoFormateado = telefonoFormateado.replace(/^(\+?56)?\s?/, '')
-      telefonoFormateado = `+56 ${telefonoFormateado}`
+      const soloDigitos = telefonoFormateado.replace(/\D/g, '')
+      let digitos = soloDigitos
+      if (digitos.startsWith('569') && digitos.length >= 11) {
+        digitos = digitos.slice(3)
+      } else if (digitos.startsWith('56') && digitos.length >= 10) {
+        digitos = digitos.slice(2)
+      } else if (digitos.startsWith('9') && digitos.length === 9) {
+        digitos = digitos.slice(1)
+      }
+      telefonoFormateado = `+56 9 ${digitos}`
     }
 
     try {
@@ -87,12 +94,12 @@ export default function Registro() {
               Teléfono de contacto
             </label>
             <div className={styles.phoneWrapper}>
-              <span className={styles.phonePrefix}>+56</span>
+              <span className={styles.phonePrefix}>+56 9</span>
               <input
                 type="tel"
                 value={form.telefono}
                 onChange={e => setForm({...form, telefono: e.target.value})}
-                placeholder="9 1234 5678"
+                placeholder="1234 5678"
                 className={styles.phoneInput}
               />
             </div>

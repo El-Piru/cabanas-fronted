@@ -1145,7 +1145,7 @@ const parseLocalDate = (dateVal) => {
                       <label className={styles.formLabel}>Teléfono Cliente</label>
                       <input 
                         type="tel" 
-                        placeholder="+569..." 
+                        placeholder="+56 9 1234 5678" 
                         value={modalData.telefonoCliente} 
                         onChange={e => setModalData({ ...modalData, telefonoCliente: e.target.value })} 
                         className={styles.inputField} 
