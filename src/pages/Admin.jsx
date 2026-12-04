@@ -18,6 +18,8 @@ export default function Admin() {
   const [cabanas, setCabanas] = useState([])
   const [usuarios, setUsuarios] = useState([])
   const [nuevaCabana, setNuevaCabana] = useState({ nombre: '', descripcion: '', precio: '', capacidad: '', imagen: '' })
+  const [editandoCabanaId, setEditandoCabanaId] = useState(null)
+  const [cabanaEdit, setCabanaEdit] = useState({ nombre: '', descripcion: '', precio: '', capacidad: '', imagen: '', disponible: true })
   
   // Estados para el Calendario
   const [currentDate, setCurrentDate] = useState(new Date())
@@ -191,6 +193,40 @@ export default function Admin() {
     if (!confirm('¿Eliminar esta cabaña?')) return
     await fetch(`${BASE_URL}/admin/cabanas/${id}`, { method: 'DELETE', headers: getHeaders(), credentials: 'include' })
     cargarDatos()
+  }
+
+  const iniciarEdicionCabana = (c) => {
+    setMsg('')
+    setEditandoCabanaId(c.id)
+    setCabanaEdit({
+      nombre: c.nombre || '',
+      descripcion: c.descripcion || '',
+      precio: c.precio ?? '',
+      capacidad: c.capacidad ?? '',
+      imagen: c.imagen || '',
+      disponible: c.disponible ?? true
+    })
+  }
+
+  const guardarEdicionCabana = async () => {
+    if (!editandoCabanaId) return
+    const res = await fetch(`${BASE_URL}/admin/cabanas/${editandoCabanaId}`, {
+      method: 'PUT',
+      headers: getHeaders(),
+      credentials: 'include',
+      body: JSON.stringify({
+        ...cabanaEdit,
+        precio: parseInt(cabanaEdit.precio),
+        capacidad: parseInt(cabanaEdit.capacidad)
+      })
+    }).then(r => r.json())
+    if (res.ok) {
+      setMsg('Cabaña actualizada')
+      setEditandoCabanaId(null)
+      cargarDatos()
+    } else {
+      setMsg(res.mensaje || 'Error al actualizar cabaña')
+    }
   }
 
   const handleCrearReservaManual = async (e) => {
@@ -942,16 +978,51 @@ const parseLocalDate = (dateVal) => {
           </div>
           {cabanas.map(c => (
             <div key={c.id} className={styles.card}>
-              <div className={styles.flexBetween} style={{ alignItems: 'center' }}>
+              {editandoCabanaId === c.id ? (
                 <div>
-                  <strong>{c.nombre}</strong> — ${c.precio?.toLocaleString('es-CL')}/noche — {c.capacidad} personas
-                  <div className={styles.subText2}>{c.descripcion}</div>
-                  <span className={styles.badge} style={getBadgeStyle(c.disponible ? 'confirmada' : 'cancelada')}>{c.disponible ? 'Disponible' : 'No disponible'}</span>
+                  <div className={styles.formGrid}>
+                    <input placeholder="Nombre" value={cabanaEdit.nombre} onChange={e => setCabanaEdit({ ...cabanaEdit, nombre: e.target.value })} className={styles.inputField} />
+                    <input placeholder="Descripción" value={cabanaEdit.descripcion} onChange={e => setCabanaEdit({ ...cabanaEdit, descripcion: e.target.value })} className={styles.inputField} />
+                    <input placeholder="Precio por noche" type="number" value={cabanaEdit.precio} onChange={e => setCabanaEdit({ ...cabanaEdit, precio: e.target.value })} className={styles.inputField} />
+                    <input placeholder="Capacidad" type="number" value={cabanaEdit.capacidad} onChange={e => setCabanaEdit({ ...cabanaEdit, capacidad: e.target.value })} className={styles.inputField} />
+                    <input placeholder="Ruta de imagen" value={cabanaEdit.imagen} onChange={e => setCabanaEdit({ ...cabanaEdit, imagen: e.target.value })} className={styles.inputFieldWide} />
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px', flexWrap: 'wrap', gap: '10px' }}>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.88rem', cursor: 'pointer' }}>
+                      <input type="checkbox" checked={cabanaEdit.disponible} onChange={e => setCabanaEdit({ ...cabanaEdit, disponible: e.target.checked })} />
+                      Disponible
+                    </label>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <button type="button" onClick={() => setEditandoCabanaId(null)} className={styles.secondaryBtn}>
+                        Cancelar
+                      </button>
+                      <button type="button" onClick={guardarEdicionCabana} className={styles.submitBtn}>
+                        Guardar cambios
+                      </button>
+                    </div>
+                  </div>
                 </div>
-                <button onClick={() => eliminarCabana(c.id)} className={styles.smallDangerBtn}>
-                  Eliminar
-                </button>
-              </div>
+              ) : (
+                <div className={styles.flexBetween} style={{ alignItems: 'center' }}>
+                  <div>
+                    <strong>{c.nombre}</strong> — ${c.precio?.toLocaleString('es-CL')}/noche — {c.capacidad} personas
+                    <div className={styles.subText2}>{c.descripcion}</div>
+                    <span className={styles.badge} style={getBadgeStyle(c.disponible ? 'confirmada' : 'cancelada')}>{c.disponible ? 'Disponible' : 'No disponible'}</span>
+                  </div>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button
+                      type="button"
+                      onClick={() => iniciarEdicionCabana(c)}
+                      style={{ background: '#204C72', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: '600' }}
+                    >
+                      Editar
+                    </button>
+                    <button onClick={() => eliminarCabana(c.id)} className={styles.smallDangerBtn}>
+                      Eliminar
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           ))}
         </div>
