@@ -51,6 +51,12 @@
   background: #e9f0ea;
 }
 .tabActive {
+  border: 1.5px solid #2C4A2E;
+  padding: 8px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: all 0.2s;
   background: #2C4A2E;
   color: #fff;
 }
