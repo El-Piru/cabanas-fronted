@@ -645,7 +645,14 @@ const parseLocalDate = (dateVal) => {
                       <hr className={styles.divider} />
                       <div><strong>Huésped:</strong> {selectedReserva.usuario?.nombre}</div>
                       <div><strong>Email:</strong> {selectedReserva.usuario?.email}</div>
-                      <div><strong>Teléfono:</strong> {selectedReserva.usuario?.telefono || 'N/A'}</div>
+                      <div>
+                        <strong>Teléfono:</strong>{' '}
+                        {selectedReserva.usuario?.telefono ? (
+                          <a href={`tel:${selectedReserva.usuario.telefono}`} style={{ color: '#2C4A2E', fontWeight: 600 }}>
+                            {selectedReserva.usuario.telefono}
+                          </a>
+                        ) : 'N/A'}
+                      </div>
                     </>
                   )}
                 </div>
@@ -849,7 +856,15 @@ const parseLocalDate = (dateVal) => {
               <div className={styles.flexBetween}>
                 <div>
                   <strong>{u.nombre}</strong> — {u.email}
-                  <div className={styles.subText}>Registrado: {new Date(u.createdAt).toLocaleDateString('es-CL')}</div>
+                  <div className={styles.subText}>
+                    Tel:{' '}
+                    {u.telefono ? (
+                      <a href={`tel:${u.telefono}`} style={{ color: '#2C4A2E', fontWeight: 600 }}>
+                        {u.telefono}
+                      </a>
+                    ) : 'Sin teléfono'}
+                    {' · '}Registrado: {new Date(u.createdAt).toLocaleDateString('es-CL')}
+                  </div>
                 </div>
                 <span className={styles.badge} style={getBadgeStyle(u.rol === 'admin' ? 'confirmada' : 'pendiente')}>{u.rol}</span>
               </div>
