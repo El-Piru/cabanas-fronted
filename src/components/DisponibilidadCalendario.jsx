@@ -34,7 +34,7 @@ export default function DisponibilidadCalendario({ capacidad }) {
     return fechasOcupadas.some(reserva => {
       const inicio = new Date(reserva.llegada.split('T')[0] + 'T12:00:00')
       const fin = new Date(reserva.salida.split('T')[0] + 'T12:00:00')
-      return d1 >= inicio && d1 < fin
+      return d1 >= inicio && d1 <= fin
     })
   }
 
