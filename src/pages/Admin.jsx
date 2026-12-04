@@ -981,19 +981,34 @@ const parseLocalDate = (dateVal) => {
               {editandoCabanaId === c.id ? (
                 <div>
                   <div className={styles.formGrid}>
-                    <input placeholder="Nombre" value={cabanaEdit.nombre} onChange={e => setCabanaEdit({ ...cabanaEdit, nombre: e.target.value })} className={styles.inputField} />
-                    <input placeholder="Descripción" value={cabanaEdit.descripcion} onChange={e => setCabanaEdit({ ...cabanaEdit, descripcion: e.target.value })} className={styles.inputField} />
-                    <input placeholder="Precio por noche" type="number" value={cabanaEdit.precio} onChange={e => setCabanaEdit({ ...cabanaEdit, precio: e.target.value })} className={styles.inputField} />
-                    <input placeholder="Capacidad" type="number" value={cabanaEdit.capacidad} onChange={e => setCabanaEdit({ ...cabanaEdit, capacidad: e.target.value })} className={styles.inputField} />
-                    <input placeholder="Ruta de imagen" value={cabanaEdit.imagen} onChange={e => setCabanaEdit({ ...cabanaEdit, imagen: e.target.value })} className={styles.inputFieldWide} />
+                    <div>
+                      <label className={styles.formLabel}>Nombre</label>
+                      <input placeholder="Nombre" value={cabanaEdit.nombre} onChange={e => setCabanaEdit({ ...cabanaEdit, nombre: e.target.value })} className={styles.inputField} />
+                    </div>
+                    <div>
+                      <label className={styles.formLabel}>Descripción</label>
+                      <input placeholder="Descripción" value={cabanaEdit.descripcion} onChange={e => setCabanaEdit({ ...cabanaEdit, descripcion: e.target.value })} className={styles.inputField} />
+                    </div>
+                    <div>
+                      <label className={styles.formLabel}>Precio por noche</label>
+                      <input placeholder="Precio por noche" type="number" value={cabanaEdit.precio} onChange={e => setCabanaEdit({ ...cabanaEdit, precio: e.target.value })} className={styles.inputField} />
+                    </div>
+                    <div>
+                      <label className={styles.formLabel}>Capacidad (personas)</label>
+                      <input placeholder="Capacidad" type="number" value={cabanaEdit.capacidad} onChange={e => setCabanaEdit({ ...cabanaEdit, capacidad: e.target.value })} className={styles.inputField} />
+                    </div>
+                    <div className={styles.inputFieldWide}>
+                      <label className={styles.formLabel}>Ruta de imagen</label>
+                      <input placeholder="Ruta de imagen" value={cabanaEdit.imagen} onChange={e => setCabanaEdit({ ...cabanaEdit, imagen: e.target.value })} className={styles.inputField} />
+                    </div>
                   </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px', flexWrap: 'wrap', gap: '10px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '12px', flexWrap: 'wrap', gap: '10px' }}>
                     <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.88rem', cursor: 'pointer' }}>
                       <input type="checkbox" checked={cabanaEdit.disponible} onChange={e => setCabanaEdit({ ...cabanaEdit, disponible: e.target.checked })} />
                       Disponible
                     </label>
-                    <div style={{ display: 'flex', gap: '8px' }}>
-                      <button type="button" onClick={() => setEditandoCabanaId(null)} className={styles.secondaryBtn}>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                      <button type="button" onClick={() => setEditandoCabanaId(null)} className={styles.secondaryBtn} style={{ padding: '10px 18px' }}>
                         Cancelar
                       </button>
                       <button type="button" onClick={guardarEdicionCabana} className={styles.submitBtn}>
