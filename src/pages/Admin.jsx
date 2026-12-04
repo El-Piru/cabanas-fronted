@@ -120,6 +120,18 @@ export default function Admin() {
     }
   }
 
+  const abrirEditorReserva = (r) => {
+    const lleg = new Date(r.llegada).toISOString().split('T')[0]
+    const sal = new Date(r.salida).toISOString().split('T')[0]
+    setNuevasFechas({
+      llegada: lleg,
+      salida: sal,
+      cabanaId: String(r.cabanaId || r.cabana?.id || '')
+    })
+    setEditandoFechas(true)
+    setSelectedReserva(r)
+  }
+
   const handleGuardarNuevasFechas = async () => {
     if (!nuevasFechas.llegada || !nuevasFechas.salida) {
       alert('Por favor selecciona ambas fechas (Entrada y Salida).')
@@ -701,170 +713,6 @@ const parseLocalDate = (dateVal) => {
               <span>Disponible</span>
             </div>
           </div>
-
-          {/* MODAL: DETALLE DE RESERVA */}
-          {selectedReserva && (
-            <div className={styles.overlay}>
-              <div className={styles.modal}>
-                <div className={styles.modalHeader}>
-                  <h3 className={styles.modalTitle}>
-                    {selectedReserva.estado === 'mantenimiento' ? '🔧 Bloqueo por Mantenimiento' : '📋 Detalle de Reserva'}
-                  </h3>
-                  <button 
-                    onClick={() => setSelectedReserva(null)}
-                    className={styles.closeBtn}
-                  >
-                    ✕
-                  </button>
-                </div>
-
-                <div className={styles.modalContent}>
-                  <div><strong>ID Reserva:</strong> #{selectedReserva.id}</div>
-                  <div><strong>Cabaña:</strong> {selectedReserva.cabana?.nombre}</div>
-                  <div>
-                    <strong>Estado:</strong>{' '}
-                    <span className={styles.badge} style={getBadgeStyle(selectedReserva.estado)}>
-                      {selectedReserva.estado === 'confirmada' ? 'Confirmada / Aprobada' : selectedReserva.estado === 'mantenimiento' ? 'Mantenimiento' : 'Pendiente de Pago'}
-                    </span>
-                  </div>
-                  <div><strong>Fecha Entrada:</strong> {formatDateSafe(selectedReserva.llegada)}</div>
-                  <div><strong>Fecha Salida:</strong> {formatDateSafe(selectedReserva.salida)}</div>
-                  {editandoFechas && (
-                    <div style={{ background: '#FAF8F5', padding: '14px', borderRadius: '10px', border: '1.5px solid #204C72', margin: '12px 0' }}>
-                      <div style={{ fontWeight: '600', marginBottom: '8px', color: '#1A2E1B', fontSize: '0.9rem' }}>Modificar Cabaña y Fechas de Reserva:</div>
-                      
-                      <div style={{ marginBottom: '10px' }}>
-                        <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: '600', color: '#4A5E4C', marginBottom: '4px' }}>Cabaña Asignada</label>
-                        <select 
-                          value={nuevasFechas.cabanaId} 
-                          onChange={e => setNuevasFechas({ ...nuevasFechas, cabanaId: e.target.value })}
-                          style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #ccc', fontFamily: 'inherit', fontWeight: '600' }}
-                        >
-                          {cabanasArray.map(c => (
-                            <option key={c.id} value={c.id}>
-                              {c.nombre} ({c.capacidad} personas) — ${c.precio?.toLocaleString('es-CL')}/noche
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '12px' }}>
-                        <div>
-                          <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: '600', color: '#4A5E4C', marginBottom: '4px' }}>Nueva Entrada</label>
-                          <input 
-                            type="date" 
-                            value={nuevasFechas.llegada} 
-                            onChange={e => setNuevasFechas({ ...nuevasFechas, llegada: e.target.value })} 
-                            style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid #ccc', fontFamily: 'inherit' }}
-                          />
-                        </div>
-                        <div>
-                          <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: '600', color: '#4A5E4C', marginBottom: '4px' }}>Nueva Salida</label>
-                          <input 
-                            type="date" 
-                            value={nuevasFechas.salida} 
-                            onChange={e => setNuevasFechas({ ...nuevasFechas, salida: e.target.value })} 
-                            style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid #ccc', fontFamily: 'inherit' }}
-                          />
-                        </div>
-                      </div>
-                      <div style={{ display: 'flex', gap: '8px' }}>
-                        <button 
-                          onClick={handleGuardarNuevasFechas} 
-                          style={{ background: '#2C4A2E', color: '#fff', border: 'none', padding: '8px 16px', borderRadius: '6px', cursor: 'pointer', fontWeight: '600', fontSize: '0.85rem' }}
-                        >
-                          💾 Guardar Cambios
-                        </button>
-                        <button 
-                          onClick={() => setEditandoFechas(false)} 
-                          style={{ background: '#E5E7EB', color: '#374151', border: 'none', padding: '8px 14px', borderRadius: '6px', cursor: 'pointer', fontSize: '0.85rem' }}
-                        >
-                          Cancelar
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                  {selectedReserva.estado !== 'mantenimiento' && (
-                    <>
-                      <div><strong>Total Tarifa:</strong> ${selectedReserva.total?.toLocaleString('es-CL')}</div>
-                      <hr className={styles.divider} />
-                      <div><strong>Huésped:</strong> {selectedReserva.usuario?.nombre}</div>
-                      <div><strong>Email:</strong> {selectedReserva.usuario?.email}</div>
-                      <div>
-                        <strong>Teléfono:</strong>{' '}
-                        {selectedReserva.usuario?.telefono ? (
-                          <a href={`tel:${selectedReserva.usuario.telefono}`} style={{ color: '#2C4A2E', fontWeight: 600 }}>
-                            {selectedReserva.usuario.telefono}
-                          </a>
-                        ) : 'N/A'}
-                      </div>
-                    </>
-                  )}
-                </div>
-
-                <div className={styles.modalActions}>
-                  {selectedReserva.estado !== 'cancelada' && !editandoFechas && (
-                    <button 
-                      onClick={() => {
-                        const lleg = new Date(selectedReserva.llegada).toISOString().split('T')[0]
-                        const sal = new Date(selectedReserva.salida).toISOString().split('T')[0]
-                        setNuevasFechas({ 
-                          llegada: lleg, 
-                          salida: sal, 
-                          cabanaId: String(selectedReserva.cabanaId || selectedReserva.cabana?.id || '') 
-                        })
-                        setEditandoFechas(true)
-                      }} 
-                      style={{ background: '#204C72', color: '#fff', border: 'none', padding: '10px 18px', borderRadius: '8px', cursor: 'pointer', fontWeight: '600' }}
-                    >
-                      ✏️ Cambiar Cabaña / Fechas
-                    </button>
-                  )}
-                  {selectedReserva.estado !== 'confirmada' && selectedReserva.estado !== 'mantenimiento' && (
-                    <button 
-                      onClick={() => confirmarReservaManual(selectedReserva.id)} 
-                      className={styles.successBtn || styles.secondaryBtn}
-                      style={{ background: '#065F46', color: '#fff', border: 'none', padding: '10px 18px', borderRadius: '8px', cursor: 'pointer', fontWeight: '600' }}
-                    >
-                      ✅ Marcar como Pagada / Confirmar
-                    </button>
-                  )}
-                  {selectedReserva.estado !== 'mantenimiento' && (
-                    <button 
-                      type="button"
-                      disabled={enviandoEmailId === selectedReserva.id}
-                      onClick={() => reenviarComprobanteAdmin(selectedReserva.id)} 
-                      style={{ 
-                        background: enviandoEmailId === selectedReserva.id ? '#9CA3AF' : '#1A6B8A', 
-                        color: '#fff', 
-                        border: 'none', 
-                        padding: '10px 18px', 
-                        borderRadius: '8px', 
-                        cursor: enviandoEmailId === selectedReserva.id ? 'wait' : 'pointer', 
-                        fontWeight: '600' 
-                      }}
-                    >
-                      {enviandoEmailId === selectedReserva.id ? '⏳ Enviando correo...' : '📩 Enviar Confirmación'}
-                    </button>
-                  )}
-                  {selectedReserva.estado !== 'cancelada' && (
-                    <button 
-                      onClick={() => cancelarReserva(selectedReserva.id)} 
-                      className={styles.dangerBtn}
-                    >
-                      🚫 Liberar Fechas / Cancelar
-                    </button>
-                  )}
-                  <button 
-                    onClick={() => setSelectedReserva(null)}
-                    className={styles.secondaryBtn}
-                  >
-                    Cerrar
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
         </div>
       )}
 
@@ -947,8 +795,17 @@ const parseLocalDate = (dateVal) => {
                       {enviandoEmailId === r.id ? '⏳ Enviando...' : '📩 Enviar Confirmación'}
                     </button>
                     {r.estado !== 'cancelada' && (
+                      <button
+                        type="button"
+                        onClick={() => abrirEditorReserva(r)}
+                        style={{ background: '#204C72', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontSize: '0.8rem', fontWeight: '600' }}
+                      >
+                        ✏️ Modificar
+                      </button>
+                    )}
+                    {r.estado !== 'cancelada' && (
                       <button onClick={() => cancelarReserva(r.id)} className={styles.smallDangerBtn}>
-                        Cancelar
+                        Eliminar / Cancelar
                       </button>
                     )}
                   </div>
@@ -1065,6 +922,161 @@ const parseLocalDate = (dateVal) => {
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* MODAL: DETALLE DE RESERVA */}
+      {selectedReserva && (
+        <div className={styles.overlay}>
+          <div className={styles.modal}>
+            <div className={styles.modalHeader}>
+              <h3 className={styles.modalTitle}>
+                {selectedReserva.estado === 'mantenimiento' ? '🔧 Bloqueo por Mantenimiento' : '📋 Detalle de Reserva'}
+              </h3>
+              <button 
+                onClick={() => { setSelectedReserva(null); setEditandoFechas(false) }}
+                className={styles.closeBtn}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className={styles.modalContent}>
+              <div><strong>ID Reserva:</strong> #{selectedReserva.id}</div>
+              <div><strong>Cabaña:</strong> {selectedReserva.cabana?.nombre}</div>
+              <div>
+                <strong>Estado:</strong>{' '}
+                <span className={styles.badge} style={getBadgeStyle(selectedReserva.estado)}>
+                  {selectedReserva.estado === 'confirmada' ? 'Confirmada / Aprobada' : selectedReserva.estado === 'mantenimiento' ? 'Mantenimiento' : 'Pendiente de Pago'}
+                </span>
+              </div>
+              <div><strong>Fecha Entrada:</strong> {formatDateSafe(selectedReserva.llegada)}</div>
+              <div><strong>Fecha Salida:</strong> {formatDateSafe(selectedReserva.salida)}</div>
+              {editandoFechas && (
+                <div style={{ background: '#FAF8F5', padding: '14px', borderRadius: '10px', border: '1.5px solid #204C72', margin: '12px 0' }}>
+                  <div style={{ fontWeight: '600', marginBottom: '8px', color: '#1A2E1B', fontSize: '0.9rem' }}>Modificar Cabaña y Fechas de Reserva:</div>
+                  
+                  <div style={{ marginBottom: '10px' }}>
+                    <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: '600', color: '#4A5E4C', marginBottom: '4px' }}>Cabaña Asignada</label>
+                    <select 
+                      value={nuevasFechas.cabanaId} 
+                      onChange={e => setNuevasFechas({ ...nuevasFechas, cabanaId: e.target.value })}
+                      style={{ width: '100%', padding: '8px', borderRadius: '6px', border: '1px solid #ccc', fontFamily: 'inherit', fontWeight: '600' }}
+                    >
+                      {cabanasArray.map(c => (
+                        <option key={c.id} value={c.id}>
+                          {c.nombre} ({c.capacidad} personas) — ${c.precio?.toLocaleString('es-CL')}/noche
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginBottom: '12px' }}>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: '600', color: '#4A5E4C', marginBottom: '4px' }}>Nueva Entrada</label>
+                      <input 
+                        type="date" 
+                        value={nuevasFechas.llegada} 
+                        onChange={e => setNuevasFechas({ ...nuevasFechas, llegada: e.target.value })} 
+                        style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid #ccc', fontFamily: 'inherit' }}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: '600', color: '#4A5E4C', marginBottom: '4px' }}>Nueva Salida</label>
+                      <input 
+                        type="date" 
+                        value={nuevasFechas.salida} 
+                        onChange={e => setNuevasFechas({ ...nuevasFechas, salida: e.target.value })} 
+                        style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid #ccc', fontFamily: 'inherit' }}
+                      />
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <button 
+                      onClick={handleGuardarNuevasFechas} 
+                      style={{ background: '#2C4A2E', color: '#fff', border: 'none', padding: '8px 16px', borderRadius: '6px', cursor: 'pointer', fontWeight: '600', fontSize: '0.85rem' }}
+                    >
+                      💾 Guardar Cambios
+                    </button>
+                    <button 
+                      onClick={() => setEditandoFechas(false)} 
+                      style={{ background: '#E5E7EB', color: '#374151', border: 'none', padding: '8px 14px', borderRadius: '6px', cursor: 'pointer', fontSize: '0.85rem' }}
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </div>
+              )}
+              {selectedReserva.estado !== 'mantenimiento' && (
+                <>
+                  <div><strong>Total Tarifa:</strong> ${selectedReserva.total?.toLocaleString('es-CL')}</div>
+                  <hr className={styles.divider} />
+                  <div><strong>Huésped:</strong> {selectedReserva.usuario?.nombre}</div>
+                  <div><strong>Email:</strong> {selectedReserva.usuario?.email}</div>
+                  <div>
+                    <strong>Teléfono:</strong>{' '}
+                    {selectedReserva.usuario?.telefono ? (
+                      <a href={`tel:${selectedReserva.usuario.telefono}`} style={{ color: '#2C4A2E', fontWeight: 600 }}>
+                        {selectedReserva.usuario.telefono}
+                      </a>
+                    ) : 'N/A'}
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div className={styles.modalActions}>
+              {selectedReserva.estado !== 'cancelada' && !editandoFechas && (
+                <button 
+                  onClick={() => abrirEditorReserva(selectedReserva)} 
+                  style={{ background: '#204C72', color: '#fff', border: 'none', padding: '10px 18px', borderRadius: '8px', cursor: 'pointer', fontWeight: '600' }}
+                >
+                  ✏️ Cambiar Cabaña / Fechas
+                </button>
+              )}
+              {selectedReserva.estado !== 'confirmada' && selectedReserva.estado !== 'mantenimiento' && (
+                <button 
+                  onClick={() => confirmarReservaManual(selectedReserva.id)} 
+                  className={styles.successBtn || styles.secondaryBtn}
+                  style={{ background: '#065F46', color: '#fff', border: 'none', padding: '10px 18px', borderRadius: '8px', cursor: 'pointer', fontWeight: '600' }}
+                >
+                  ✅ Marcar como Pagada / Confirmar
+                </button>
+              )}
+              {selectedReserva.estado !== 'mantenimiento' && (
+                <button 
+                  type="button"
+                  disabled={enviandoEmailId === selectedReserva.id}
+                  onClick={() => reenviarComprobanteAdmin(selectedReserva.id)} 
+                  style={{ 
+                    background: enviandoEmailId === selectedReserva.id ? '#9CA3AF' : '#1A6B8A', 
+                    color: '#fff', 
+                    border: 'none', 
+                    padding: '10px 18px', 
+                    borderRadius: '8px', 
+                    cursor: enviandoEmailId === selectedReserva.id ? 'wait' : 'pointer', 
+                    fontWeight: '600' 
+                  }}
+                >
+                  {enviandoEmailId === selectedReserva.id ? '⏳ Enviando correo...' : '📩 Enviar Confirmación'}
+                </button>
+              )}
+              {selectedReserva.estado !== 'cancelada' && (
+                <button 
+                  onClick={() => cancelarReserva(selectedReserva.id)} 
+                  className={styles.dangerBtn}
+                >
+                  🚫 Liberar Fechas / Cancelar
+                </button>
+              )}
+              <button 
+                onClick={() => { setSelectedReserva(null); setEditandoFechas(false) }}
+                className={styles.secondaryBtn}
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
@@ -1196,9 +1208,82 @@ const parseLocalDate = (dateVal) => {
                 </div>
               </div>
               {modalData.modo === 'liberar' && (
-                <p className={styles.subText} style={{ marginTop: '-6px', marginBottom: '12px' }}>
-                  Recorta o elimina solo bloqueos de mantenimiento en ese rango (conservando los días anteriores/posteriores). Ej.: del <strong>01-01-2027</strong> al <strong>01-02-2027</strong> libera todo enero y mantiene diciembre bloqueado.
-                </p>
+                <div style={{ marginTop: '-4px', marginBottom: '14px' }}>
+                  <p className={styles.subText} style={{ marginBottom: '8px' }}>
+                    El botón inferior recorta o elimina solo bloqueos de mantenimiento en ese rango (conservando los días anteriores/posteriores). Ej.: del <strong>01-01-2027</strong> al <strong>01-02-2027</strong> libera todo enero y mantiene diciembre bloqueado.
+                  </p>
+
+                  {modalData.cabanaIds.length > 0 && (() => {
+                    const idsSet = new Set(modalData.cabanaIds.map(String))
+                    const activas = reservasArray.filter(r => {
+                      if (!r || r.estado === 'cancelada') return false
+                      const cId = String(r.cabanaId || r.cabana?.id || '')
+                      if (!idsSet.has(cId)) return false
+                      if (modalData.llegada && modalData.salida && modalData.llegada < modalData.salida) {
+                        const rLleg = String(r.llegada).split('T')[0]
+                        const rSal = String(r.salida).split('T')[0]
+                        return rLleg < modalData.salida && rSal > modalData.llegada
+                      }
+                      return true
+                    })
+
+                    return (
+                      <div style={{ border: '1.5px solid #E8E4DC', borderRadius: '8px', padding: '10px', background: '#FAF8F5', maxHeight: '190px', overflowY: 'auto' }}>
+                        <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#1A2E1B', marginBottom: '6px' }}>
+                          Reservas / bloqueos encontrados ({activas.length}):
+                        </div>
+                        {activas.length === 0 ? (
+                          <div style={{ fontSize: '0.8rem', color: '#7A8E7B' }}>
+                            No hay reservas ni bloqueos activos en las cabañas/fechas seleccionadas.
+                          </div>
+                        ) : (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                            {activas.map(r => (
+                              <div key={r.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', background: '#fff', padding: '8px 10px', borderRadius: '6px', border: '1px solid #ECE8E0', flexWrap: 'wrap' }}>
+                                <div style={{ fontSize: '0.8rem' }}>
+                                  <div>
+                                    <strong>{r.cabana?.nombre}</strong> ·{' '}
+                                    <span className={styles.badge} style={getBadgeStyle(r.estado)}>
+                                      {r.estado === 'confirmada' ? 'Pagada' : r.estado === 'pendiente' ? 'Pendiente' : 'Mantenimiento'}
+                                    </span>
+                                  </div>
+                                  <div style={{ color: '#1A2E1B', marginTop: '2px' }}>
+                                    {r.estado === 'mantenimiento'
+                                      ? 'Bloqueo de Mantenimiento'
+                                      : `${r.usuario?.nombre || 'Cliente'} (${r.usuario?.email || 'Sin email'}${r.usuario?.telefono ? ` · ${r.usuario.telefono}` : ''})`}
+                                  </div>
+                                  <div style={{ color: '#5A6A5C', fontSize: '0.75rem' }}>
+                                    {formatDateSafe(r.llegada)} → {formatDateSafe(r.salida)}
+                                  </div>
+                                </div>
+                                <div style={{ display: 'flex', gap: '6px' }}>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setShowModal(false)
+                                      abrirEditorReserva(r)
+                                    }}
+                                    style={{ background: '#204C72', color: '#fff', border: 'none', padding: '5px 10px', borderRadius: '6px', cursor: 'pointer', fontSize: '0.75rem', fontWeight: 600 }}
+                                  >
+                                    ✏️ Modificar
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => cancelarReserva(r.id)}
+                                    className={styles.smallDangerBtn}
+                                    style={{ padding: '5px 10px', fontSize: '0.75rem' }}
+                                  >
+                                    🗑️ Eliminar
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })()}
+                </div>
               )}
 
               {/* Campos Cliente (Solo en Reserva de Cliente) */}
