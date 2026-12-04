@@ -100,9 +100,13 @@ export default function Registro() {
                 value={form.telefono}
                 onChange={e => setForm({...form, telefono: e.target.value})}
                 placeholder="1234 5678"
+                maxLength={15}
                 className={styles.phoneInput}
               />
             </div>
+            <small style={{ color: '#7A8E7B', fontSize: '0.75rem', marginTop: '4px', display: 'block' }}>
+              Ingresa solo los 8 dígitos (sin repetir el +56 9)
+            </small>
           </div>
           <div className={styles.inputGroupLast}>
             <label className={styles.label}>
