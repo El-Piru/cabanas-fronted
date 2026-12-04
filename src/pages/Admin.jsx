@@ -578,7 +578,7 @@ const parseLocalDate = (dateVal) => {
               onClick={() => openModalParaCrear()} 
               className={styles.actionBtn}
             >
-              ➕ Crear Reserva / Bloquear Fechas
+              Modificar Fechas
             </button>
           </div>
 
