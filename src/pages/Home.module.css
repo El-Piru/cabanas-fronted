@@ -519,3 +519,101 @@
   transform: translateY(-2px);
   background: rgba(255, 255, 255, 0.18);
 }
+
+.promoOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(12, 20, 14, 0.78);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 2000;
+}
+
+.promoModal {
+  background: #FAF8F5;
+  border-radius: 18px;
+  width: 100%;
+  max-width: 480px;
+  max-height: 92vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.promoHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: #1A2E1B;
+  color: #fff;
+}
+
+.promoBadge {
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+}
+
+.promoClose {
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  border: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s;
+}
+
+.promoClose:hover {
+  background: #C01C1C;
+}
+
+.promoVideoWrap {
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-height: 68vh;
+}
+
+.promoVideo {
+  width: 100%;
+  max-height: 68vh;
+  object-fit: contain;
+  display: block;
+}
+
+.promoFooter {
+  padding: 12px 16px;
+  display: flex;
+  justify-content: center;
+  background: #FAF8F5;
+}
+
+.promoActionBtn {
+  width: 100%;
+  background: #C01C1C;
+  color: #fff;
+  border: none;
+  padding: 11px 20px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.promoActionBtn:hover {
+  background: #9E1515;
+}

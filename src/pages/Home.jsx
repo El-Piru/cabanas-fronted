@@ -22,6 +22,7 @@ export default function Home() {
   const [fotosModalSel, setFotosModalSel] = useState([])
   const [fotoIndex, setFotoIndex] = useState(0)
   const [tituloModalSel, setTituloModalSel] = useState('Galería de Fotos')
+  const [mostrarOfertaVideo, setMostrarOfertaVideo] = useState(true)
 
   const galeriasPorActividad = {
     lancha: {
@@ -165,14 +166,17 @@ export default function Home() {
     })
   }, [])
 
-  // Cerrar galería con Escape
+  // Cerrar galería o popup de oferta con Escape
   useEffect(() => {
     const handleEsc = (e) => {
-      if (e.key === 'Escape' && modalGaleria) setModalGaleria(false)
+      if (e.key === 'Escape') {
+        if (modalGaleria) setModalGaleria(false)
+        if (mostrarOfertaVideo) setMostrarOfertaVideo(false)
+      }
     }
     document.addEventListener('keydown', handleEsc)
     return () => document.removeEventListener('keydown', handleEsc)
-  }, [modalGaleria])
+  }, [modalGaleria, mostrarOfertaVideo])
 
   const abrirGaleria = (clave = 'todas') => {
     const galeria = galeriasPorActividad[clave] || galeriasPorActividad['todas']
@@ -395,6 +399,51 @@ export default function Home() {
           </div>
         </div>
       </div>
+
+      {/* Popup Anuncio Video Oferta */}
+      {mostrarOfertaVideo && (
+        <div
+          className={styles.promoOverlay}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Video Oferta Especial"
+          onClick={() => setMostrarOfertaVideo(false)}
+        >
+          <div className={styles.promoModal} onClick={e => e.stopPropagation()}>
+            <div className={styles.promoHeader}>
+              <span className={styles.promoBadge}>🔥 Oferta Especial</span>
+              <button
+                type="button"
+                className={styles.promoClose}
+                onClick={() => setMostrarOfertaVideo(false)}
+                aria-label="Cerrar anuncio"
+              >
+                ✕
+              </button>
+            </div>
+            <div className={styles.promoVideoWrap}>
+              <video
+                src="/videos/oferta.mp4"
+                controls
+                autoPlay
+                muted
+                playsInline
+                loop
+                className={styles.promoVideo}
+              />
+            </div>
+            <div className={styles.promoFooter}>
+              <button
+                type="button"
+                className={styles.promoActionBtn}
+                onClick={() => setMostrarOfertaVideo(false)}
+              >
+                Ver Cabañas Disponibles
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
