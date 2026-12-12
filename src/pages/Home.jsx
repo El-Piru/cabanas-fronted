@@ -309,7 +309,7 @@ export default function Home() {
       {/* Main Container Overlapping Hero */}
       <div className={styles.mainContainer}>
         <div className={styles.contentBox}>
-          <div className={styles.sectionHeader}>
+          <div id="seccion-cabanas" className={styles.sectionHeader}>
             <h2 className={styles.sectionTitle}>
               Nuestras Cabañas
             </h2>
@@ -436,7 +436,12 @@ export default function Home() {
               <button
                 type="button"
                 className={styles.promoActionBtn}
-                onClick={() => setMostrarOfertaVideo(false)}
+                onClick={() => {
+                  setMostrarOfertaVideo(false)
+                  setTimeout(() => {
+                    document.getElementById('seccion-cabanas')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                  }, 50)
+                }}
               >
                 Ver Cabañas Disponibles
               </button>
