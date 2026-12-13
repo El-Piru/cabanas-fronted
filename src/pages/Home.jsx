@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import CabanaCard from '../components/CabanaCard'
 import SEO from '../components/SEO'
@@ -23,6 +23,27 @@ export default function Home() {
   const [fotoIndex, setFotoIndex] = useState(0)
   const [tituloModalSel, setTituloModalSel] = useState('Galería de Fotos')
   const [mostrarOfertaVideo, setMostrarOfertaVideo] = useState(true)
+  const [audioBloqueado, setAudioBloqueado] = useState(false)
+  const promoVideoRef = useRef(null)
+
+  useEffect(() => {
+    if (!mostrarOfertaVideo) return
+    const video = promoVideoRef.current
+    if (!video) return
+
+    video.volume = 0.5
+    video.muted = false
+
+    const playPromise = video.play()
+    if (playPromise !== undefined) {
+      playPromise.catch(() => {
+        // Si el navegador bloquea autoplay con audio, reproducir silenciado y mostrar botón de activar sonido
+        video.muted = true
+        video.play().catch(() => {})
+        setAudioBloqueado(true)
+      })
+    }
+  }, [mostrarOfertaVideo])
 
   const galeriasPorActividad = {
     lancha: {
@@ -423,14 +444,33 @@ export default function Home() {
             </div>
             <div className={styles.promoVideoWrap}>
               <video
+                ref={promoVideoRef}
                 src="/videos/oferta.mp4"
                 controls
-                autoPlay
-                muted
                 playsInline
                 loop
+                onVolumeChange={(e) => {
+                  if (!e.target.muted && audioBloqueado) setAudioBloqueado(false)
+                }}
                 className={styles.promoVideo}
               />
+              {audioBloqueado && (
+                <button
+                  type="button"
+                  className={styles.promoUnmuteBtn}
+                  onClick={() => {
+                    const video = promoVideoRef.current
+                    if (video) {
+                      video.muted = false
+                      video.volume = 0.5
+                      video.play().catch(() => {})
+                    }
+                    setAudioBloqueado(false)
+                  }}
+                >
+                  🔊 Activar sonido (50%)
+                </button>
+              )}
             </div>
             <div className={styles.promoFooter}>
               <button

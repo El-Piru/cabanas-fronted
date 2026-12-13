@@ -580,11 +580,31 @@
 }
 
 .promoVideoWrap {
+  position: relative;
   background: #000;
   display: flex;
   align-items: center;
   justify-content: center;
   max-height: 68vh;
+}
+
+.promoUnmuteBtn {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: rgba(26, 46, 27, 0.88);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+}
+
+.promoUnmuteBtn:hover {
+  background: #C01C1C;
 }
 
 .promoVideo {
